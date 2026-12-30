@@ -19,6 +19,8 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.item.ItemStack;
 import net.quantumaidan.itemLore.config.itemLoreConfig;
 import net.quantumaidan.itemLore.util.setLore;
@@ -98,7 +100,7 @@ public class ItemLore implements ModInitializer {
 
                     // /itemlore forceLore {all, nonstackables, off}
                     .then(Commands.literal("forceLore")
-                            .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                            .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
                             .executes(context -> {
                                 switch (itemLoreConfig.forceLoreMode) {
                                     case OFF:
@@ -125,7 +127,7 @@ public class ItemLore implements ModInitializer {
 
                     // /itemlore toggle {on/true, off/false}
                     .then(Commands.literal("toggle")
-                            .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                            .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
                             .executes(context -> {
                                 itemLoreConfig.enabled = !itemLoreConfig.enabled;
                                 itemLoreConfig.write(MOD_ID);
@@ -140,7 +142,7 @@ public class ItemLore implements ModInitializer {
 
                     // /itemlore remove
                     .then(Commands.literal("remove")
-                            .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                            .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
                             .executes(context -> {
                                 var player = context.getSource().getPlayer();
                                 if (player == null)
@@ -159,7 +161,7 @@ public class ItemLore implements ModInitializer {
 
                     // /itemlore debug
                     .then(Commands.literal("debug")
-                            .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                            .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
                             .executes(context -> {
                                 var player = context.getSource().getPlayer();
                                 if (player == null)
