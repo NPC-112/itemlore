@@ -188,4 +188,57 @@ public class ItemLoreTest {
                     " chickens (" + deadCount + " entities dead)");
         });
     }
+
+    @GameTest
+    public void anvilRenameAndEnchantTest(GameTestHelper context) {
+        itemLoreConfig.enabled = true;
+        itemLoreConfig.forceLoreMode = itemLoreConfig.ForceLoreMode.UNSTACKABLE;
+        var player = context.makeMockServerPlayerInLevel();
+        player.giveExperienceLevels(100);
+
+        var sharpness = context.getLevel().registryAccess()
+                .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS);
+        ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
+        net.minecraft.world.item.enchantment.EnchantmentHelper.updateEnchantments(book,
+                enchantments -> enchantments.set(sharpness, 1));
+
+        StringBuilder failures = new StringBuilder();
+        for (boolean enchant : new boolean[] { false, true }) {
+            for (var input : new net.minecraft.world.inventory.ContainerInput[] {
+                    net.minecraft.world.inventory.ContainerInput.PICKUP,
+                    net.minecraft.world.inventory.ContainerInput.QUICK_MOVE }) {
+                player.getInventory().clearContent();
+                var menu = new net.minecraft.world.inventory.AnvilMenu(1, player.getInventory());
+                menu.getSlot(0).set(new ItemStack(Items.DIAMOND_SWORD));
+                if (enchant) {
+                    menu.getSlot(1).set(book.copy());
+                } else {
+                    menu.setItemName("Renamed");
+                }
+                menu.broadcastChanges();
+                String name = (enchant ? "enchant " : "rename ") + input;
+                boolean preview = net.quantumaidan.itemLore.util.statTrackLore.hasLore(menu.getSlot(2).getItem());
+
+                menu.clicked(2, 0, input, player);
+                ItemStack taken = input == net.minecraft.world.inventory.ContainerInput.PICKUP
+                        ? menu.getCarried()
+                        : player.getInventory().getNonEquipmentItems().stream()
+                                .filter(stack -> stack.is(Items.DIAMOND_SWORD)).findFirst().orElse(ItemStack.EMPTY);
+                boolean result = net.quantumaidan.itemLore.util.statTrackLore.hasLore(taken);
+                System.out.println("Anvil " + name + ": item=" + taken + " previewLore=" + preview
+                        + " takenLore=" + result);
+                if (!preview || !result) {
+                    failures.append(name).append("; ");
+                }
+                menu.setCarried(ItemStack.EMPTY);
+            }
+        }
+
+        if (!failures.isEmpty()) {
+            context.fail(Component.literal("Anvil output missing lore: " + failures), new BlockPos(0, 1, 0));
+            return;
+        }
+        context.succeed();
+    }
 }
